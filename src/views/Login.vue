@@ -82,6 +82,7 @@ const handleLogin = async () => {
         isLoading.value = true
         
         // Call login API
+        console.log('Attempting login with:', formData.value)
         const result = await ApiService.login(formData.value)
         
         if (result.success) {
@@ -90,6 +91,10 @@ const handleLogin = async () => {
             
             // Store user data if needed (you can use localStorage or a store)
             localStorage.setItem('user', JSON.stringify(result.user))
+            
+            // Debug: Check if session is working
+            const sessionCheck = await ApiService.debugSession()
+            console.log('Session after login:', sessionCheck)
             
             // Reset form
             formData.value = {

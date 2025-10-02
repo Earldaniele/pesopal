@@ -21,7 +21,11 @@
       </div>
       
       <div>
+        <div v-if="isLoading" class="bg-white rounded-2xl border-neutral-200 border-1 p-8 text-center">
+          <div class="text-gray-500">Loading transactions...</div>
+        </div>
         <vue-good-table
+          v-else
           :columns="columns"
           :rows="rows"
           :pagination-options="{ enabled: true, perPage: 5 }"
@@ -113,7 +117,8 @@
 </template>
 
 <script setup>
-  import { ref } from 'vue'
+  import { ref, onMounted } from 'vue'
+  import ApiService from '../services/ApiService.js'
 
   const columns = ref([
     { label: 'Date', field: 'date' },
@@ -122,50 +127,160 @@
     { label: 'Amount (₱)', field: 'amount', type: 'number', sortable: true },
   ])
 
-  const rows = ref([
-    { date: '2025-09-20', category: 'Food', desc: 'Groceries', amount: 2200 },
-    { date: '2025-09-21', category: 'Bills', desc: 'Electricity', amount: 1500 },
-    { date: '2025-09-22', category: 'Transport', desc: 'Grab ride', amount: 250 },
-    { date: '2025-09-23', category: 'Entertainment', desc: 'Netflix', amount: 370 },
-    { date: '2025-09-24', category: 'Savings', desc: 'Deposit', amount: 5000 },
-    { date: '2025-09-25', category: 'Health', desc: 'Pharmacy', amount: 890 },
-  ])
+  const rows = ref([])
+  const isLoading = ref(true)
+
+  // Load transactions from API
+  const loadTransactions = async () => {
+    try {
+      isLoading.value = true
+      const result = await ApiService.getTransactions()
+      
+      console.log('Transactions API result:', result)
+      
+      if (result.success) {
+        rows.value = result.data
+        console.log('Loaded transactions:', result.data)
+        
+        // If no transactions found, create sample data
+        if (result.data.length === 0) {
+          console.log('No transactions found, creating sample data...')
+          const sampleResult = await ApiService.createSampleTransactions()
+          console.log('Sample creation result:', sampleResult)
+          
+          if (sampleResult.success) {
+            // Reload transactions after creating samples
+            const reloadResult = await ApiService.getTransactions()
+            if (reloadResult.success) {
+              rows.value = reloadResult.data
+              console.log('Reloaded transactions after sample creation:', reloadResult.data)
+            }
+          }
+        }
+      } else {
+        console.error('Failed to load transactions:', result.message)
+        // Show fallback message to user
+        alert('Failed to load transactions: ' + result.message)
+      }
+    } catch (error) {
+      console.error('Error loading transactions:', error)
+      alert('Error loading transactions: ' + error.message)
+    } finally {
+      isLoading.value = false
+    }
+  }
 
   // Expense Modal
   const showExpenseModal = ref(false)
   const expenseForm = ref({ description: '', category: '', amount: '', date: '' })
-  function openExpenseModal() { showExpenseModal.value = true }
+  function openExpenseModal() { 
+    showExpenseModal.value = true 
+    // Set today's date as default
+    expenseForm.value.date = new Date().toISOString().split('T')[0]
+  }
   function closeExpenseModal() { 
     showExpenseModal.value = false
     expenseForm.value = { description: '', category: '', amount: '', date: '' }
   }
-  function submitExpense() {
-    rows.value.push({
-      date: expenseForm.value.date,
-      category: expenseForm.value.category,
-      desc: expenseForm.value.description,
-      amount: -Math.abs(expenseForm.value.amount) // Make expenses negative
-    })
-    closeExpenseModal()
+  async function submitExpense() {
+    try {
+      const result = await ApiService.addTransaction({
+        description: expenseForm.value.description,
+        category: expenseForm.value.category,
+        amount: expenseForm.value.amount,
+        type: 'expense',
+        date: expenseForm.value.date
+      })
+      
+      if (result.success) {
+        // Add to local rows for immediate UI update
+        rows.value.unshift({
+          id: result.data.id,
+          date: result.data.date,
+          category: result.data.category,
+          desc: result.data.description,
+          amount: result.data.amount
+        })
+        closeExpenseModal()
+        // Reload transactions to ensure accuracy
+        loadTransactions()
+      } else {
+        console.error('Failed to add expense:', result.message)
+        alert('Failed to add expense: ' + result.message)
+      }
+    } catch (error) {
+      console.error('Error adding expense:', error)
+      alert('Error adding expense')
+    }
   }
 
   // Income Modal
   const showIncomeModal = ref(false)
   const incomeForm = ref({ description: '', category: '', amount: '', date: '' })
-  function openIncomeModal() { showIncomeModal.value = true }
+  function openIncomeModal() { 
+    showIncomeModal.value = true 
+    // Set today's date as default
+    incomeForm.value.date = new Date().toISOString().split('T')[0]
+  }
   function closeIncomeModal() { 
     showIncomeModal.value = false
     incomeForm.value = { description: '', category: '', amount: '', date: '' }
   }
-  function submitIncome() {
-    rows.value.push({
-      date: incomeForm.value.date,
-      category: incomeForm.value.category,
-      desc: incomeForm.value.description,
-      amount: Math.abs(incomeForm.value.amount) // Make income positive
-    })
-    closeIncomeModal()
+  async function submitIncome() {
+    try {
+      const result = await ApiService.addTransaction({
+        description: incomeForm.value.description,
+        category: incomeForm.value.category,
+        amount: incomeForm.value.amount,
+        type: 'income',
+        date: incomeForm.value.date
+      })
+      
+      if (result.success) {
+        // Add to local rows for immediate UI update
+        rows.value.unshift({
+          id: result.data.id,
+          date: result.data.date,
+          category: result.data.category,
+          desc: result.data.description,
+          amount: result.data.amount
+        })
+        closeIncomeModal()
+        // Reload transactions to ensure accuracy
+        loadTransactions()
+      } else {
+        console.error('Failed to add income:', result.message)
+        alert('Failed to add income: ' + result.message)
+      }
+    } catch (error) {
+      console.error('Error adding income:', error)
+      alert('Error adding income')
+    }
   }
+
+  // Debug function
+  const debugTransactions = async () => {
+    // Test simple API first
+    const testResult = await ApiService.testSimple()
+    console.log('Simple API test result:', testResult)
+    
+    // Test transactions debug
+    const transDebugResult = await ApiService.testTransactionsDebug()
+    console.log('Transactions debug result:', transDebugResult)
+    
+    const debugResult = await ApiService.debugTransactions()
+    console.log('Debug transactions result:', debugResult)
+    
+    // Also check current user session
+    const profileResult = await ApiService.getUserProfile()
+    console.log('Current user profile:', profileResult)
+  }
+
+  // Load transactions on component mount
+  onMounted(() => {
+    debugTransactions()
+    loadTransactions()
+  })
 </script>
 
 
