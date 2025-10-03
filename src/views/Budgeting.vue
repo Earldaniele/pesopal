@@ -146,77 +146,144 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import ApexChart from 'vue3-apexcharts'
+import ApiService from '../services/ApiService.js'
 
 const summary = ref({
-  monthlyBudget: 45000,
-  spentThisMonth: 32450,
-  progress: 72,
-  savingsGoal: 120000,
-  savedSoFar: 78500,
-  savingsProgress: 65,
-  remaining: 12550,
-  status: 'On Track'
+  monthlyBudget: 0,
+  spentThisMonth: 0,
+  progress: 0,
+  savingsGoal: 0,
+  savedSoFar: 0,
+  savingsProgress: 0,
+  remaining: 0,
+  status: 'Loading...'
 })
 
-const categories = ref([
-  { id: 1, title: 'Food & Dining', allocated: 12000, spent: 9500, icon: 'bg-red-100 text-red-600 rounded-full p-1', color: 'bg-red-500', timeFrame: 'Monthly', notes: '' },
-  { id: 2, title: 'Transportation', allocated: 8000, spent: 4200, icon: 'bg-blue-100 text-blue-600 rounded-full p-1', color: 'bg-blue-500', timeFrame: 'Monthly', notes: '' },
-  { id: 3, title: 'Entertainment', allocated: 9000, spent: 7200, icon: 'bg-purple-100 text-purple-600 rounded-full p-1', color: 'bg-purple-500', timeFrame: 'Monthly', notes: '' },
-  { id: 4, title: 'Shopping', allocated: 9000, spent: 3200, icon: 'bg-green-100 text-green-600 rounded-full p-1', color: 'bg-green-500', timeFrame: 'Monthly', notes: '' },
-])
-
-const savingsGoals = ref([
-  { id: 1, title: 'Emergency Fund', target: 120000, saved: 78500, targetDate: '2024-12-31', icon: 'bg-blue-100 text-blue-600 rounded-full p-1', color: '#2563eb', notes: '' },
-  { id: 2, title: 'Vacation Fund', target: 50000, saved: 32000, targetDate: '2024-06-30', icon: 'bg-green-100 text-green-600 rounded-full p-1', color: '#22c55e', notes: '' },
-  { id: 3, title: 'New Laptop', target: 80000, saved: 45000, targetDate: '2024-03-31', icon: 'bg-purple-100 text-purple-600 rounded-full p-1', color: '#a855f7', notes: '' },
-])
+const categories = ref([])
+const savingsGoals = ref([])
 
 const months = ref([
-  { name: 'Jan', budget: 45000, spent: 32000 },
-  { name: 'Feb', budget: 45000, spent: 31000 },
-  { name: 'Mar', budget: 45000, spent: 33000 },
-  { name: 'Apr', budget: 45000, spent: 32500 },
-  { name: 'May', budget: 45000, spent: 29500 },
-  { name: 'Jun', budget: 45000, spent: 27000 },
+  { name: 'Jan', budget: 46000, spent: 33588 },
+  { name: 'Feb', budget: 46000, spent: 32100 },
+  { name: 'Mar', budget: 46000, spent: 34200 },
+  { name: 'Apr', budget: 46000, spent: 33800 },
+  { name: 'May', budget: 46000, spent: 31900 },
+  { name: 'Jun', budget: 46000, spent: 30500 },
 ])
 
 const showCategoryModal = ref(false)
 const categoryForm = ref({ title: '', allocated: '', timeFrame: '', notes: '' })
 function openCategoryModal() { showCategoryModal.value = true }
 function closeCategoryModal() { showCategoryModal.value = false }
-function submitCategory() {
-  categories.value.push({
-    id: Date.now(),
-    title: categoryForm.value.title,
-    allocated: categoryForm.value.allocated,
-    spent: 0,
-    icon: 'bg-gray-100 text-gray-600 rounded-full p-1',
-    color: 'bg-gray-500',
-    timeFrame: categoryForm.value.timeFrame,
-    notes: categoryForm.value.notes
-  })
-  showCategoryModal.value = false
+async function submitCategory() {
+  try {
+    const result = await ApiService.addBudgetCategory({
+      title: categoryForm.value.title,
+      allocated: categoryForm.value.allocated,
+      timeFrame: categoryForm.value.timeFrame,
+      notes: categoryForm.value.notes
+    })
+    
+    if (result.success) {
+      categoryForm.value = { title: '', allocated: '', timeFrame: '', notes: '' }
+      showCategoryModal.value = false
+      await loadBudgetData()
+    } else {
+      console.error('Failed to add category:', result.message)
+    }
+  } catch (error) {
+    console.error('Error adding category:', error)
+  }
 }
 
 const showGoalModal = ref(false)
 const goalForm = ref({ title: '', target: '', targetDate: '', notes: '' })
 function openGoalModal() { showGoalModal.value = true }
 function closeGoalModal() { showGoalModal.value = false }
-function submitGoal() {
-  savingsGoals.value.push({
-    id: Date.now(),
-    title: goalForm.value.title,
-    target: goalForm.value.target,
-    saved: 0,
-    targetDate: goalForm.value.targetDate,
-    icon: 'bg-gray-100 text-gray-600 rounded-full p-1',
-    color: '#64748b',
-    notes: goalForm.value.notes
-  })
-  showGoalModal.value = false
+async function submitGoal() {
+  try {
+    const result = await ApiService.addSavingsGoal({
+      title: goalForm.value.title,
+      target: goalForm.value.target,
+      targetDate: goalForm.value.targetDate,
+      notes: goalForm.value.notes
+    })
+    
+    if (result.success) {
+      goalForm.value = { title: '', target: '', targetDate: '', notes: '' }
+      showGoalModal.value = false
+      await loadBudgetData()
+    } else {
+      console.error('Failed to add goal:', result.message)
+    }
+  } catch (error) {
+    console.error('Error adding goal:', error)
+  }
 }
+
+// Load budget data from API
+async function loadBudgetData() {
+  try {
+    console.log('🔄 Loading budget data...')
+    
+    // Load budget categories
+    const categoriesResult = await ApiService.getBudgetCategories()
+    console.log('📊 Budget categories result:', categoriesResult)
+    if (categoriesResult.success) {
+      categories.value = categoriesResult.data
+      console.log('✅ Loaded categories:', categories.value)
+    } else {
+      console.error('❌ Failed to load categories:', categoriesResult.message)
+    }
+    
+    // Load savings goals
+    const goalsResult = await ApiService.getSavingsGoals()
+    console.log('💰 Savings goals result:', goalsResult)
+    if (goalsResult.success) {
+      savingsGoals.value = goalsResult.data
+      console.log('✅ Loaded savings goals:', savingsGoals.value)
+    } else {
+      console.error('❌ Failed to load savings goals:', goalsResult.message)
+    }
+    
+    // Calculate summary data
+    const totalAllocated = categories.value.reduce((sum, cat) => sum + cat.allocated, 0)
+    const totalSpent = categories.value.reduce((sum, cat) => sum + cat.spent, 0)
+    const totalSavingsTarget = savingsGoals.value.reduce((sum, goal) => sum + goal.target, 0)
+    const totalSaved = savingsGoals.value.reduce((sum, goal) => sum + goal.saved, 0)
+    
+    console.log('📈 Summary calculations:')
+    console.log('- Categories count:', categories.value.length)
+    console.log('- Total Allocated:', totalAllocated)
+    console.log('- Total Spent:', totalSpent)
+    console.log('- Savings Goals count:', savingsGoals.value.length)
+    console.log('- Total Savings Target:', totalSavingsTarget)
+    console.log('- Total Saved:', totalSaved)
+    
+    summary.value = {
+      monthlyBudget: totalAllocated,
+      spentThisMonth: totalSpent,
+      progress: totalAllocated > 0 ? Math.round((totalSpent / totalAllocated) * 100) : 0,
+      savingsGoal: totalSavingsTarget,
+      savedSoFar: totalSaved,
+      savingsProgress: totalSavingsTarget > 0 ? Math.round((totalSaved / totalSavingsTarget) * 100) : 0,
+      remaining: totalAllocated - totalSpent,
+      status: totalAllocated - totalSpent >= 0 ? 'On Track' : 'Over Budget'
+    }
+    
+    console.log('📊 Final summary:', summary.value)
+    
+  } catch (error) {
+    console.error('Error loading budget data:', error)
+  }
+}
+
+// Load data on component mount
+onMounted(() => {
+  loadBudgetData()
+})
 
 // ApexCharts Bar Chart for Monthly Budget Progress
 const barChartOptions = ref({

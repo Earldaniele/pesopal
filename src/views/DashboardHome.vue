@@ -199,6 +199,7 @@ const loadDashboardData = async () => {
     
     // Load dashboard summary
     const dashboardResult = await ApiService.getDashboardSummary()
+    console.log('Raw dashboard result:', dashboardResult)
     
     if (dashboardResult.success) {
       dashboardData.value = dashboardResult.data
@@ -241,6 +242,9 @@ const loadDashboardData = async () => {
       }
     } else {
       console.error('Dashboard load failed:', dashboardResult)
+      console.error('Success status:', dashboardResult.success)
+      console.error('Message:', dashboardResult.message || 'No message')
+      console.error('Data:', dashboardResult.data || 'No data')
       // Use fallback data
       dashboardData.value = {
         summary: { total_balance: 0, total_income: 0, total_expenses: 0, total_savings: 0 },

@@ -258,25 +258,12 @@
     }
   }
 
-  // Debug function
+  // Debug function - removed problematic debug calls
   const debugTransactions = async () => {
-    // Test simple API first
-    const testResult = await ApiService.testSimple()
-    console.log('Simple API test result:', testResult)
-    
-    // Test transactions debug
-    const transDebugResult = await ApiService.testTransactionsDebug()
-    console.log('Transactions debug result:', transDebugResult)
-    
-    const debugResult = await ApiService.debugTransactions()
-    console.log('Debug transactions result:', debugResult)
-    
-    // Also check current user session
+    // Only check current user session
     const profileResult = await ApiService.getUserProfile()
     console.log('Current user profile:', profileResult)
-  }
-
-  // Load transactions on component mount
+  }  // Load transactions on component mount
   onMounted(() => {
     debugTransactions()
     loadTransactions()

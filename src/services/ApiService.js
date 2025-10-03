@@ -87,6 +87,7 @@ class ApiService {
     // Get Dashboard Summary
     static async getDashboardSummary() {
         try {
+            console.log('Making request to:', `${API_BASE_URL}/dashboard/summary.php`)
             const response = await fetch(`${API_BASE_URL}/dashboard/summary.php`, {
                 method: 'GET',
                 credentials: 'include',
@@ -95,8 +96,20 @@ class ApiService {
                 }
             });
             
-            const data = await response.json();
-            return data;
+            console.log('Response status:', response.status, 'OK:', response.ok)
+            
+            const rawText = await response.text();
+            console.log('Raw response:', rawText)
+            
+            try {
+                const data = JSON.parse(rawText);
+                console.log('Parsed data:', data)
+                return data;
+            } catch (parseError) {
+                console.error('JSON parse error:', parseError)
+                console.error('Raw text that failed to parse:', rawText)
+                return { success: false, message: 'Invalid JSON response' };
+            }
         } catch (error) {
             console.error('Dashboard summary error:', error);
             return { success: false, message: 'Failed to load dashboard data' };
@@ -240,6 +253,455 @@ class ApiService {
         } catch (error) {
             console.error('Test transactions debug error:', error);
             return { success: false, message: 'Transactions debug failed', error: error.message };
+        }
+    }
+
+    // Get Invoices
+    static async getInvoices() {
+        try {
+            const response = await fetch(`${API_BASE_URL}/invoices/list.php`, {
+                method: 'GET',
+                credentials: 'include',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            });
+            
+            const data = await response.json();
+            return data;
+        } catch (error) {
+            console.error('Get invoices error:', error);
+            return { success: false, message: 'Failed to load invoices' };
+        }
+    }
+
+    // Add Invoice
+    static async addInvoice(invoiceData) {
+        try {
+            const response = await fetch(`${API_BASE_URL}/invoices/add.php`, {
+                method: 'POST',
+                credentials: 'include',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(invoiceData)
+            });
+            
+            const data = await response.json();
+            return data;
+        } catch (error) {
+            console.error('Add invoice error:', error);
+            return { success: false, message: 'Failed to add invoice' };
+        }
+    }
+
+    // Get Receipts
+    static async getReceipts() {
+        try {
+            const response = await fetch(`${API_BASE_URL}/receipts/list.php`, {
+                method: 'GET',
+                credentials: 'include',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            });
+            
+            const data = await response.json();
+            return data;
+        } catch (error) {
+            console.error('Get receipts error:', error);
+            return { success: false, message: 'Failed to load receipts' };
+        }
+    }
+
+    // Add Receipt
+    static async addReceipt(receiptData) {
+        try {
+            const response = await fetch(`${API_BASE_URL}/receipts/add.php`, {
+                method: 'POST',
+                credentials: 'include',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(receiptData)
+            });
+            
+            const data = await response.json();
+            return data;
+        } catch (error) {
+            console.error('Add receipt error:', error);
+            return { success: false, message: 'Failed to add receipt' };
+        }
+    }
+
+    // Get Invoice Summary
+    static async getInvoiceSummary() {
+        try {
+            const response = await fetch(`${API_BASE_URL}/invoices/summary.php`, {
+                method: 'GET',
+                credentials: 'include',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            });
+            
+            const data = await response.json();
+            return data;
+        } catch (error) {
+            console.error('Get invoice summary error:', error);
+            return { success: false, message: 'Failed to load invoice summary' };
+        }
+    }
+
+    // Debug Invoices Data
+    static async debugInvoicesData() {
+        try {
+            const response = await fetch(`${API_BASE_URL}/debug/invoices-data.php`, {
+                method: 'GET',
+                credentials: 'include',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            });
+            
+            const data = await response.json();
+            return data;
+        } catch (error) {
+            console.error('Debug invoices data error:', error);
+            return { success: false, message: 'Debug failed' };
+        }
+    }
+
+    // Create Sample Invoices and Receipts
+    static async createSampleInvoices() {
+        try {
+            const response = await fetch(`${API_BASE_URL}/debug/create-sample-invoices.php`, {
+                method: 'GET',
+                credentials: 'include',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            });
+            
+            const data = await response.json();
+            return data;
+        } catch (error) {
+            console.error('Create sample invoices error:', error);
+            return { success: false, message: 'Failed to create sample invoices' };
+        }
+    }
+
+    // Get Raw Database Data for Debugging
+    static async getRawInvoicesData() {
+        try {
+            const response = await fetch(`${API_BASE_URL}/debug/raw-invoices-data.php`, {
+                method: 'GET',
+                credentials: 'include',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            });
+            
+            const data = await response.json();
+            return data;
+        } catch (error) {
+            console.error('Get raw invoices data error:', error);
+            return { success: false, message: 'Failed to get raw data' };
+        }
+    }
+
+    // Update Invoice
+    static async updateInvoice(invoiceId, invoiceData) {
+        try {
+            const response = await fetch(`${API_BASE_URL}/invoices/update.php`, {
+                method: 'POST',
+                credentials: 'include',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    id: invoiceId,
+                    ...invoiceData
+                })
+            });
+            
+            const data = await response.json();
+            return data;
+        } catch (error) {
+            console.error('Update invoice error:', error);
+            return { success: false, message: 'Failed to update invoice' };
+        }
+    }
+
+    // Update Receipt
+    static async updateReceipt(receiptId, receiptData) {
+        try {
+            const response = await fetch(`${API_BASE_URL}/receipts/update.php`, {
+                method: 'POST',
+                credentials: 'include',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    id: receiptId,
+                    ...receiptData
+                })
+            });
+            
+            const data = await response.json();
+            return data;
+        } catch (error) {
+            console.error('Update receipt error:', error);
+            return { success: false, message: 'Failed to update receipt' };
+        }
+    }
+
+    // Delete Invoice
+    static async deleteInvoice(invoiceId) {
+        try {
+            const response = await fetch(`${API_BASE_URL}/invoices/delete.php`, {
+                method: 'POST',
+                credentials: 'include',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    id: invoiceId
+                })
+            });
+            
+            const data = await response.json();
+            return data;
+        } catch (error) {
+            console.error('Delete invoice error:', error);
+            return { success: false, message: 'Failed to delete invoice' };
+        }
+    }
+
+    // Delete Receipt
+    static async deleteReceipt(receiptId) {
+        try {
+            const response = await fetch(`${API_BASE_URL}/receipts/delete.php`, {
+                method: 'POST',
+                credentials: 'include',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    id: receiptId
+                })
+            });
+            
+            const data = await response.json();
+            return data;
+        } catch (error) {
+            console.error('Delete receipt error:', error);
+            return { success: false, message: 'Failed to delete receipt' };
+        }
+    }
+
+    // Add Receipt with File Upload
+    static async addReceiptWithFile(formData) {
+        try {
+            const response = await fetch(`${API_BASE_URL}/receipts/add-with-file.php`, {
+                method: 'POST',
+                credentials: 'include',
+                // Don't set Content-Type header for FormData, browser will set it automatically
+                body: formData
+            });
+            
+            const data = await response.json();
+            return data;
+        } catch (error) {
+            console.error('Add receipt with file error:', error);
+            return { success: false, message: 'Failed to add receipt with file' };
+        }
+    }
+
+    // Get Budget Summary
+    static async getBudgetSummary() {
+        try {
+            const response = await fetch(`${API_BASE_URL}/budget/summary.php`, {
+                method: 'GET',
+                credentials: 'include',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            });
+            
+            const data = await response.json();
+            return data;
+        } catch (error) {
+            console.error('Get budget summary error:', error);
+            return { success: false, message: 'Failed to load budget summary' };
+        }
+    }
+
+    // Get Budget Categories
+    static async getBudgetCategories() {
+        try {
+            const response = await fetch(`${API_BASE_URL}/budget/categories.php`, {
+                method: 'GET',
+                credentials: 'include',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            });
+            
+            const data = await response.json();
+            return data;
+        } catch (error) {
+            console.error('Get budget categories error:', error);
+            return { success: false, message: 'Failed to load budget categories' };
+        }
+    }
+
+    // Add Budget Category
+    static async addBudgetCategory(categoryData) {
+        try {
+            const response = await fetch(`${API_BASE_URL}/budget/add-category.php`, {
+                method: 'POST',
+                credentials: 'include',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(categoryData)
+            });
+            
+            const data = await response.json();
+            return data;
+        } catch (error) {
+            console.error('Add budget category error:', error);
+            return { success: false, message: 'Failed to add budget category' };
+        }
+    }
+
+    // Get Savings Goals
+    static async getSavingsGoals() {
+        try {
+            const response = await fetch(`${API_BASE_URL}/budget/savings-goals.php`, {
+                method: 'GET',
+                credentials: 'include',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            });
+            
+            const data = await response.json();
+            return data;
+        } catch (error) {
+            console.error('Get savings goals error:', error);
+            return { success: false, message: 'Failed to load savings goals' };
+        }
+    }
+
+    // Add Savings Goal
+    static async addSavingsGoal(goalData) {
+        try {
+            const response = await fetch(`${API_BASE_URL}/budget/add-savings-goal.php`, {
+                method: 'POST',
+                credentials: 'include',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(goalData)
+            });
+            
+            const data = await response.json();
+            return data;
+        } catch (error) {
+            console.error('Add savings goal error:', error);
+            return { success: false, message: 'Failed to add savings goal' };
+        }
+    }
+
+    // Update Budget Category
+    static async updateBudgetCategory(categoryId, categoryData) {
+        try {
+            const response = await fetch(`${API_BASE_URL}/budget/categories/update.php`, {
+                method: 'POST',
+                credentials: 'include',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    id: categoryId,
+                    ...categoryData
+                })
+            });
+            
+            const data = await response.json();
+            return data;
+        } catch (error) {
+            console.error('Update budget category error:', error);
+            return { success: false, message: 'Failed to update budget category' };
+        }
+    }
+
+    // Update Savings Goal
+    static async updateSavingsGoal(goalId, goalData) {
+        try {
+            const response = await fetch(`${API_BASE_URL}/budget/goals/update.php`, {
+                method: 'POST',
+                credentials: 'include',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    id: goalId,
+                    ...goalData
+                })
+            });
+            
+            const data = await response.json();
+            return data;
+        } catch (error) {
+            console.error('Update savings goal error:', error);
+            return { success: false, message: 'Failed to update savings goal' };
+        }
+    }
+
+    // Delete Budget Category
+    static async deleteBudgetCategory(categoryId) {
+        try {
+            const response = await fetch(`${API_BASE_URL}/budget/categories/delete.php`, {
+                method: 'POST',
+                credentials: 'include',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    id: categoryId
+                })
+            });
+            
+            const data = await response.json();
+            return data;
+        } catch (error) {
+            console.error('Delete budget category error:', error);
+            return { success: false, message: 'Failed to delete budget category' };
+        }
+    }
+
+    // Delete Savings Goal
+    static async deleteSavingsGoal(goalId) {
+        try {
+            const response = await fetch(`${API_BASE_URL}/budget/goals/delete.php`, {
+                method: 'POST',
+                credentials: 'include',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    id: goalId
+                })
+            });
+            
+            const data = await response.json();
+            return data;
+        } catch (error) {
+            console.error('Delete savings goal error:', error);
+            return { success: false, message: 'Failed to delete savings goal' };
         }
     }
 

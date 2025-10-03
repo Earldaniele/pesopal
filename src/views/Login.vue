@@ -93,7 +93,7 @@ const handleLogin = async () => {
             localStorage.setItem('user', JSON.stringify(result.user))
             
             // Debug: Check if session is working
-            const sessionCheck = await ApiService.debugSession()
+            const sessionCheck = await ApiService.checkSession()
             console.log('Session after login:', sessionCheck)
             
             // Reset form
